@@ -1,0 +1,14 @@
+{
+  "$comment": "Structured-output contract for message draft generation. The backend additionally runs deterministic guardrail checks on the text.",
+  "name": "message_draft",
+  "strict": true,
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["message", "tone_notes"],
+    "properties": {
+      "message": { "type": "string", "description": "The draft message, under 600 characters." },
+      "tone_notes": { "type": "string", "description": "One short note for the human reviewer about tone choices." }
+    }
+  }
+}

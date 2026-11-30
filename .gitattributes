@@ -1,0 +1,5 @@
+# Normalise line endings in the repo (LF); Windows checkouts convert as needed.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

@@ -1,0 +1,25 @@
+{
+  "name": "@amanet/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AMANET Discovery API — privacy-first life-event discovery (human-in-the-loop).",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "eval": "node --env-file-if-exists=.env scripts/evaluate.js",
+    "eval:drafts": "node --env-file-if-exists=.env scripts/evaluate-drafts.js",
+    "purge": "node --env-file-if-exists=.env scripts/purge.js",
+    "bluesky:check": "node --env-file-if-exists=.env scripts/check-bluesky.js",
+    "supabase:check": "node --env-file-if-exists=.env scripts/check-supabase.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "express": "^4.21.0",
+    "zod": "^3.23.8"
+  }
+}

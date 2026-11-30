@@ -1,0 +1,25 @@
+{
+  "name": "amanet-discovery",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AMANET — AI-assisted, privacy-first life-event discovery platform (human-in-the-loop MVP).",
+  "type": "module",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:server": "npm run dev --workspace server",
+    "dev:client": "npm run dev --workspace client",
+    "build": "npm run build --workspace client",
+    "start": "npm start --workspace server",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "test:safety": "node --test \"tests/safety/*.test.js\"",
+    "eval": "npm run eval --workspace server",
+    "eval:drafts": "npm run eval:drafts --workspace server"
+  },
+  "engines": {
+    "node": ">=20.11"
+  }
+}

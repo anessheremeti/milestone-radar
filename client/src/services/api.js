@@ -1,0 +1,95 @@
+// API client. Tokens live in sessionStorage (cleared when the tab closes). No secrets in the client.
+
+const KEY = 'amanet.session';
+
+export const session = {
+  get() {
+    try {
+      return JSON.parse(sessionStorage.getItem(KEY)) || null;
+    } catch {
+      return null;
+    }
+  },
+  set(v) {
+    sessionStorage.setItem(KEY, JSON.stringify(v));
+  },
+  clear() {
+    sessionStorage.removeItem(KEY);
+  },
+};
+
+export class ApiError extends Error {
+  constructor(status, body) {
+    super(body?.message || `Request failed (${status})`);
+    this.status = status;
+    this.code = body?.error;
+    this.details = body?.details;
+  }
+}
+
+async function refreshIfNeeded() {
+  const s = session.get();
+  if (!s?.refresh_token || !s.expires_at || s.expires_at * 1000 - Date.now() > 60_000) return;
+  const res = await fetch('/api/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) });
+  if (res.ok) session.set({ ...s, ...(await res.json()) });
+}
+
+export async function request(method, path, body) {
+  await refreshIfNeeded();
+  const s = session.get();
+  const headers = { 'content-type': 'application/json' };
+  if (s?.access_token) headers.authorization = `Bearer ${s.access_token}`;
+  const res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => null);
+  if (res.status === 401 && path !== '/auth/login') {
+    session.clear();
+    window.dispatchEvent(new Event('amanet:logout'));
+  }
+  if (!res.ok) throw new ApiError(res.status, data);
+  return data;
+}
+
+/** Drops empty values so the URL only carries active filters. */
+export const toQuery = (q) => new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+
+export const api = {
+  authConfig: () => request('GET', '/auth/config'),
+  login: (email, password) => request('POST', '/auth/login', { email, password }),
+  me: () => request('GET', '/auth/me'),
+  overview: () => request('GET', '/overview'),
+  analytics: ({ days, interval, tz }) => request('GET', `/analytics?${new URLSearchParams({ days: String(days), interval, tz })}`),
+  integrations: () => request('GET', '/integrations/status'),
+  searchConfigs: () => request('GET', '/search-configs'),
+  createSearchConfig: (b) => request('POST', '/search-configs', b),
+  deleteSearchConfig: (id) => request('DELETE', `/search-configs/${id}`),
+  runDiscovery: (b) => request('POST', '/discovery/runs', b),
+  sessions: () => request('GET', '/discovery/runs'),
+  session: (id) => request('GET', `/discovery/runs/${id}`),
+  deleteSession: (id) => request('DELETE', `/discovery/runs/${id}`),
+  clearSessions: () => request('DELETE', '/discovery/runs'),
+  candidates: (q = {}) => request('GET', `/candidates?${toQuery(q)}`),
+  candidateFacets: (q = {}) => request('GET', `/candidates/facets?${toQuery(q)}`),
+  schedules: () => request('GET', '/monitoring/schedules'),
+  createSchedule: (b) => request('POST', '/monitoring/schedules', b),
+  updateSchedule: (id, b) => request('PATCH', `/monitoring/schedules/${id}`, b),
+  deleteSchedule: (id) => request('DELETE', `/monitoring/schedules/${id}`),
+  runSchedule: (id) => request('POST', `/monitoring/schedules/${id}/run`),
+  candidate: (id) => request('GET', `/candidates/${id}`),
+  context: (id) => request('GET', `/candidates/${id}/context`),
+  review: (id, decision, note) => request('POST', `/candidates/${id}/review`, { decision, ...(note ? { note } : {}) }),
+  generateDraft: (id, { kind, variant } = {}) => request('POST', `/candidates/${id}/drafts`, { ...(kind ? { kind } : {}), ...(variant === undefined ? {} : { variant }) }),
+  editDraft: (id, text) => request('PATCH', `/drafts/${id}`, { text }),
+  approveDraft: (id) => request('POST', `/drafts/${id}/approve`),
+  rejectDraft: (id) => request('POST', `/drafts/${id}/reject`),
+  sendDraft: (id) => request('POST', `/drafts/${id}/send`, { confirm: true }),
+  retractDraft: (id) => request('POST', `/drafts/${id}/retract`, { confirm: true }),
+  outboundStatus: () => request('GET', '/outbound/status'),
+  settings: () => request('GET', '/settings'),
+  saveSettings: (s) => request('PUT', '/settings', s),
+  users: () => request('GET', '/users'),
+  setRole: (id, role) => request('PATCH', `/users/${id}/role`, { role }),
+  erasure: (reference) => request('POST', '/privacy/erasure', { reference }),
+  purge: () => request('POST', '/privacy/purge'),
+  audit: () => request('GET', '/audit'),
+};
