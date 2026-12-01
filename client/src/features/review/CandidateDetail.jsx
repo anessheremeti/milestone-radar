@@ -15,7 +15,7 @@ const BD_LABELS = {
 
 export function CandidateDetail({ id, user, draftingDisabled, onChanged }) {
   const toast = useToast();
-  const { data: c, error, loading, reload } = useAsync(() => api.candidate(id), [id]);
+  const { data: c, error, loading, reload } = useAsync(({ signal }) => api.candidate(id, { signal }), [id]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(null);
   const [context, setContext] = useState(null);

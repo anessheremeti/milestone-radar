@@ -30,8 +30,9 @@ export function ReviewQueue({ user, status }) {
 
   useEffect(() => writeFiltersToUrl(filters, filter), [filters, filter]);
 
-  const list = useAsync(() => (invalidDates ? Promise.resolve({ items: [] }) : api.candidates(query)), [queryKey]);
-  const facets = useAsync(() => (invalidDates ? Promise.resolve(null) : api.candidateFacets(f.q)), [filter, invalidDates]);
+  // { signal } lets useAsync cancel an outdated request when the tab or filters change quickly.
+  const list = useAsync(({ signal }) => (invalidDates ? Promise.resolve({ items: [] }) : api.candidates(query, { signal })), [queryKey]);
+  const facets = useAsync(({ signal }) => (invalidDates ? Promise.resolve(null) : api.candidateFacets(f.q, { signal })), [filter, invalidDates]);
   const items = list.data?.items || [];
   const filtered = activeFilterCount(filters) > 0;
 
