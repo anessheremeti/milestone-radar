@@ -14,3 +14,4 @@ export const notFound = (msg = 'Not found') => new AppError(404, 'not_found', ms
 export const conflict = (msg, details) => new AppError(409, 'conflict', msg, details);
 export const tooManyRequests = (msg, details) => new AppError(429, 'too_many_requests', msg, details);
 export const badGateway = (msg, details) => new AppError(502, 'bad_gateway', msg, details);
+export const serviceUnavailable = (msg, details) => new AppError(503, 'service_unavailable', msg, details);
