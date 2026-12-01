@@ -13,6 +13,8 @@ const FACET_SELECT = 'source, language, session_id, assessments!inner(event_cate
 
 /** PostgREST/Postgres codes for "function does not exist" (migration 0008 not applied yet). */
 const isMissingFunction = (error) => ['PGRST202', '42883'].includes(error?.code);
+/** PostgREST code for "column not in the schema cache" (e.g. migration 0011 not applied yet). */
+const isMissingColumn = (error, column) => error?.code === 'PGRST204' && String(error.message || '').includes(column);
 
 function applyCandidateFilters(q, f) {
   const { fromIso, toExclusiveIso } = dayBounds(f);
@@ -165,7 +167,12 @@ export function createSupabaseStore(config, { client } = {}) {
 
       // Fallback until 0008 is applied: two writes with a compensating delete (not crash-safe).
       const c = unwrap(await sb.from('candidates').insert(candidate).select().single(), 'insertCandidate');
-      const res = await sb.from('assessments').insert({ ...assessment, candidate_id: c.id }).select().single();
+      let res = await sb.from('assessments').insert({ ...assessment, candidate_id: c.id }).select().single();
+      if (isMissingColumn(res.error, 'decision_trace')) {
+        // Database predates migration 0011: keep the assessment, drop only the trace.
+        const { decision_trace: _trace, ...withoutTrace } = assessment;
+        res = await sb.from('assessments').insert({ ...withoutTrace, candidate_id: c.id }).select().single();
+      }
       if (res.error) {
         await sb.from('candidates').delete().eq('id', c.id);
         unwrap(res, 'insertAssessment');

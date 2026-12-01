@@ -5,6 +5,7 @@ import { useAsync } from '../../hooks/useAsync.js';
 import { api } from '../../services/api.js';
 import { dateTime, eventLabel, flagLabel, pct } from '../../utils/format.js';
 import { MessageAssistant } from '../messaging/MessageAssistant.jsx';
+import { DecisionTrace } from './DecisionTrace.jsx';
 
 const BD_LABELS = {
   confidence: 'Classification confidence',
@@ -143,13 +144,6 @@ export function CandidateDetail({ id, user, draftingDisabled, onChanged }) {
               ))}
             </div>
           )}
-          {a.decision_reasons.length > 0 && (
-            <ul className="small muted" style={{ margin: 0, paddingLeft: 18 }}>
-              {a.decision_reasons.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-          )}
         </div>
         {a.score_breakdown && (
           <div className="breakdown" aria-label="Score breakdown">
@@ -170,6 +164,8 @@ export function CandidateDetail({ id, user, draftingDisabled, onChanged }) {
           AI output is a suggestion. It is not a fact about the person and not evidence that they need insurance. Rules: {a.rules_version} · prompt: {a.prompt_version}
         </p>
       </section>
+
+      <DecisionTrace assessment={a} />
 
       {canReview && (
         <section className="card card-pad stack">

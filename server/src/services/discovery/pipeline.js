@@ -116,6 +116,7 @@ function assessmentRow(r) {
     reasoning_summary: r.model?.reasoning_summary ?? null,
     safety_flags: r.gate.safety_flags,
     decision_reasons: r.gate.decision_reasons,
+    decision_trace: r.gate.decision_trace, // check ids + numbers only, no post text
     model: r.modelMeta.model,
     prompt_version: r.modelMeta.promptVersion,
     rules_version: r.gate.rules_version,

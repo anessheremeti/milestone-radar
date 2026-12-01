@@ -345,3 +345,31 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .run-fill.indeterminate { width: 35%; animation: run-slide 1.2s ease-in-out infinite; }
 @keyframes run-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 @media (prefers-reduced-motion: reduce) { .run-fill.indeterminate { animation: none; width: 100%; opacity: .4; } }
+
+/* ---------- decision trace ---------- */
+.trace-summary { display: grid; gap: 6px; padding: 12px 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface-2); }
+.trace-summary.overridden { background: var(--hold-bg); border-color: #fde2b3; color: #7a3e00; }
+.trace-verdicts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; font-size: 14px; }
+.trace-k { color: var(--ink-3); font-size: 12px; }
+.trace-summary.overridden .trace-k { color: inherit; opacity: .8; }
+.trace-arrow { color: var(--ink-3); font-weight: 700; }
+.trace-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.trace-stage { display: grid; gap: 8px; }
+.trace-stage-head { display: flex; align-items: center; gap: 10px; }
+.trace-stage-head h3 { font-size: 13px; }
+.trace-n { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: #0b5f59; font-size: 11.5px; font-weight: 700; }
+.trace-steps { list-style: none; margin: 0 0 0 11px; padding: 0 0 0 21px; border-left: 2px solid var(--line); display: grid; gap: 4px; }
+.trace-step { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; padding: 6px 10px; border-radius: 8px; font-size: 13px; }
+.trace-step.hold { background: var(--hold-bg); }
+.trace-step.excl { background: var(--excl-bg); }
+.trace-step.collapsed { color: var(--ink-3); }
+.trace-icon { width: 15px; height: 15px; flex: none; margin-top: 2px; }
+.trace-step.ok .trace-icon { color: var(--ok); }
+.trace-step.hold .trace-icon { color: var(--hold); }
+.trace-step.excl .trace-icon { color: var(--excl); }
+.trace-step.info .trace-icon, .trace-step.neutral .trace-icon { color: var(--ink-3); }
+.trace-text { flex: 1; min-width: 180px; }
+.trace-result { margin-left: auto; font-size: 11.5px; font-weight: 650; white-space: nowrap; color: var(--ink-2); }
+.trace-step.hold .trace-result { color: var(--hold); }
+.trace-step.excl .trace-result { color: var(--excl); }
+.trace-score { margin-left: 32px; color: var(--ink-2); }

@@ -46,6 +46,7 @@ Copy [server/.env.example](server/.env.example) to `server/.env`. All secrets ar
 4. **Safety pre-gate.** Deterministic rules. Sensitive content is **excluded before any AI call**, its text is discarded, and only a one-way hash is kept.
 5. **Classify.** The LLM returns strict JSON, which is validated server-side. Invalid output becomes HOLD.
 6. **Safety post-gate.** The most restrictive decision wins. Prompt injection, special-category references, low confidence or ambiguity become HOLD.
+   Every check (rules, AI, gate) is recorded as a **decision trace** and shown to the reviewer as *How this decision was made*, including when the gate overrode the AI. The trace holds check ids and numbers only, never post text, and a test over the whole dataset proves it always explains the final decision.
 7. **Score.** For `ALLOW_REVIEW` only: confidence 30%, explicitness 25%, offering relevance 25%, context 20%. Weights are configurable.
 8. **Human review.** Approve, reject or dismiss. For each person, the reply assistant suggests a public reply or a direct message based on what they wrote. Suggestions can be edited and approved.
 9. **Posting (optional, off by default).** With `OUTBOUND_MODE=dry_run` or `live`, an approved **public reply** can be posted after a final confirmation, one per person, with an hourly cap, and deleted again. Direct messages are never sent from the app.
