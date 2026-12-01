@@ -2,7 +2,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { DEMO_USERS } from '../../repositories/defaults.js';
-import { badRequest, unauthorized } from '../../utils/errors.js';
+import { badRequest, serviceUnavailable, unauthorized } from '../../utils/errors.js';
 
 const toSession = (s) => ({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at });
 
@@ -39,6 +39,8 @@ export function createAuthService({ config, audit, supabaseAnon }) {
       requireSupabase('Session refresh');
       if (!refreshToken) throw badRequest('refresh_token required');
       const { data, error } = await sb.auth.refreshSession({ refresh_token: refreshToken });
+      // An invalid/used refresh token is a real sign-out (400/401); anything else is temporary.
+      if (error && !(error.status >= 400 && error.status < 500 && error.status !== 429)) throw serviceUnavailable('Session refresh is temporarily unavailable. Please try again.');
       if (error || !data?.session) throw unauthorized('Session expired');
       return toSession(data.session);
     },

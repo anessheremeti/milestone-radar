@@ -27,26 +27,71 @@ export class ApiError extends Error {
   }
 }
 
-async function refreshIfNeeded() {
-  const s = session.get();
-  if (!s?.refresh_token || !s.expires_at || s.expires_at * 1000 - Date.now() > 60_000) return;
-  const res = await fetch('/api/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) });
-  if (res.ok) session.set({ ...s, ...(await res.json()) });
+// --- Session refresh -------------------------------------------------------------------------
+// Supabase rotates refresh tokens, so two refreshes in parallel can invalidate each other.
+// "Single flight": concurrent callers share ONE refresh request.
+let refreshing = null;
+
+/** @returns {Promise<'ok' | 'invalid' | 'unavailable'>} 'invalid' = really signed out; 'unavailable' = try later */
+function refreshSession() {
+  if (!refreshing) {
+    refreshing = (async () => {
+      const s = session.get();
+      if (!s?.refresh_token) return 'invalid';
+      try {
+        const res = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ refresh_token: s.refresh_token }),
+        });
+        if (res.ok) {
+          session.set({ ...s, ...(await res.json()) });
+          return 'ok';
+        }
+        return res.status === 401 ? 'invalid' : 'unavailable';
+      } catch {
+        return 'unavailable'; // offline / network error: keep the session
+      }
+    })().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
 }
 
-/** @param {{ signal?: AbortSignal }} [opts] pass a signal to make the request cancellable */
-export async function request(method, path, body, { signal } = {}) {
-  await refreshIfNeeded();
+const expiresSoon = (s) => Boolean(s?.refresh_token && s.expires_at && s.expires_at * 1000 - Date.now() < 60_000);
+
+function signOut() {
+  session.clear();
+  window.dispatchEvent(new Event('amanet:logout'));
+}
+
+function send(method, path, body, signal) {
   const s = session.get();
   const headers = { 'content-type': 'application/json' };
   if (s?.access_token) headers.authorization = `Bearer ${s.access_token}`;
-  const res = await fetch(`/api${path}`, { method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body) });
+  return fetch(`/api${path}`, { method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body) });
+}
+
+/**
+ * Calls the API. Signs the user out ONLY when the session is really invalid: a 401 first triggers
+ * one refresh + one retry, and temporary problems (network, 503) never clear the session.
+ * @param {{ signal?: AbortSignal }} [opts] pass a signal to make the request cancellable
+ */
+export async function request(method, path, body, { signal } = {}) {
+  if (expiresSoon(session.get())) await refreshSession(); // refresh proactively, before it expires
+
+  let res = await send(method, path, body, signal);
+  if (res.status === 401 && path !== '/auth/login' && session.get()?.refresh_token) {
+    // The access token may have just expired: refresh once, then retry once.
+    const outcome = await refreshSession();
+    if (outcome === 'ok') res = await send(method, path, body, signal);
+    else if (outcome === 'unavailable') throw new ApiError(503, { message: 'Connection problem. Please try again.' });
+  }
+
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
-  if (res.status === 401 && path !== '/auth/login') {
-    session.clear();
-    window.dispatchEvent(new Event('amanet:logout'));
-  }
+  if (res.status === 401 && path !== '/auth/login') signOut(); // still 401 after a refresh: really signed out
   if (!res.ok) throw new ApiError(res.status, data);
   return data;
 }
