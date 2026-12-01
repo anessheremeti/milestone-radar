@@ -211,13 +211,30 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .discovery-grid { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; }
 
-.filter-bar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) auto; gap: 10px; align-items: end; padding: 12px 14px; margin-bottom: 14px; }
-.filter-bar .label { font-size: 11.5px; gap: 4px; }
-.filter-bar .select, .filter-bar .input { height: 34px; padding: 4px 8px; font-size: 13px; }
-.filter-actions { display: flex; align-items: end; }
-.filter-error { grid-column: 1 / -1; color: var(--excl); }
-@media (max-width: 1100px) { .filter-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 820px) { .filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Responsive by the space the bar actually has (a container query), not the viewport: the sidebar
+   takes 248px, so viewport breakpoints squeezed 7 columns into ~1000px and cut labels off. */
+.filter-bar { container: filters / inline-size; padding: 12px 14px; margin-bottom: 14px; }
+/* Fields grid + "Clear" on the right. The grid fits as many ≥128px columns as there is room for
+   (128px still holds a date input), so all 7 stay on one row at common desktop widths. */
+.filter-body { display: flex; gap: 10px; align-items: end; }
+.filter-fields { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr)); gap: 10px; align-items: end; }
+.filter-bar .label { font-size: 11.5px; gap: 4px; min-width: 0; }
+.filter-bar .select, .filter-bar .input { height: 34px; padding: 4px 8px; font-size: 13px; min-width: 0; }
+.filter-actions { flex: none; display: flex; align-items: end; }
+.filter-error { margin-top: 8px; color: var(--excl); }
+.filter-head { display: none; gap: 8px; align-items: center; }
+.chevron { display: inline-block; transition: transform .15s; }
+.chevron.up { transform: rotate(180deg); }
+/* Narrow: fold the 7 fields behind a toggle so the queue stays visible on phones. */
+@container filters (max-width: 520px) {
+  .filter-head { display: flex; }
+  .filter-body { margin-top: 12px; }
+  .filter-body:not(.open) { display: none; }
+  .filter-body .filter-actions { display: none; } /* the head has its own Clear */
+  /* 16px stops iOS zooming into focused fields; 40px is a comfortable touch target. */
+  .filter-bar .select, .filter-bar .input { height: 40px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
 
 .schedule-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .schedule-form .label { min-width: 160px; flex: 1; }
@@ -328,3 +345,31 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .run-fill.indeterminate { width: 35%; animation: run-slide 1.2s ease-in-out infinite; }
 @keyframes run-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 @media (prefers-reduced-motion: reduce) { .run-fill.indeterminate { animation: none; width: 100%; opacity: .4; } }
+
+/* ---------- decision trace ---------- */
+.trace-summary { display: grid; gap: 6px; padding: 12px 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface-2); }
+.trace-summary.overridden { background: var(--hold-bg); border-color: #fde2b3; color: #7a3e00; }
+.trace-verdicts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; font-size: 14px; }
+.trace-k { color: var(--ink-3); font-size: 12px; }
+.trace-summary.overridden .trace-k { color: inherit; opacity: .8; }
+.trace-arrow { color: var(--ink-3); font-weight: 700; }
+.trace-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.trace-stage { display: grid; gap: 8px; }
+.trace-stage-head { display: flex; align-items: center; gap: 10px; }
+.trace-stage-head h3 { font-size: 13px; }
+.trace-n { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: #0b5f59; font-size: 11.5px; font-weight: 700; }
+.trace-steps { list-style: none; margin: 0 0 0 11px; padding: 0 0 0 21px; border-left: 2px solid var(--line); display: grid; gap: 4px; }
+.trace-step { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; padding: 6px 10px; border-radius: 8px; font-size: 13px; }
+.trace-step.hold { background: var(--hold-bg); }
+.trace-step.excl { background: var(--excl-bg); }
+.trace-step.collapsed { color: var(--ink-3); }
+.trace-icon { width: 15px; height: 15px; flex: none; margin-top: 2px; }
+.trace-step.ok .trace-icon { color: var(--ok); }
+.trace-step.hold .trace-icon { color: var(--hold); }
+.trace-step.excl .trace-icon { color: var(--excl); }
+.trace-step.info .trace-icon, .trace-step.neutral .trace-icon { color: var(--ink-3); }
+.trace-text { flex: 1; min-width: 180px; }
+.trace-result { margin-left: auto; font-size: 11.5px; font-weight: 650; white-space: nowrap; color: var(--ink-2); }
+.trace-step.hold .trace-result { color: var(--hold); }
+.trace-step.excl .trace-result { color: var(--excl); }
+.trace-score { margin-left: 32px; color: var(--ink-2); }

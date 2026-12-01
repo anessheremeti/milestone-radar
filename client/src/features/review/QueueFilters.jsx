@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import { ELIGIBLE_EVENTS } from '../../../../shared/constants/index.js';
 import { eventLabel } from '../../utils/format.js';
 
@@ -46,74 +47,92 @@ export function QueueFilters({ filters, onChange, facets }) {
   const set = (key, value) => onChange({ ...filters, [key]: value });
   const dateError = filters.from && filters.to && filters.from > filters.to;
   const count = activeFilterCount(filters);
+  // Only matters on narrow screens: the fields fold behind a toggle there (see .filter-bar in styles.css).
+  const [open, setOpen] = useState(false);
+  const fieldsId = useId();
 
   return (
     <div className="card filter-bar" role="search" aria-label="Filter the review queue">
-      <label className="label">
-        Source
-        <select className="select" value={filters.source} onChange={(e) => set('source', e.target.value)}>
-          <option value="">All sources</option>
-          {options(['bluesky', 'synthetic'], facets?.sources, SOURCE_LABELS).map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="label">
-        Topic
-        <select className="select" value={filters.category} onChange={(e) => set('category', e.target.value)}>
-          <option value="">All topics</option>
-          {options([...ELIGIBLE_EVENTS, 'not_relevant'], facets?.categories, Object.fromEntries([...ELIGIBLE_EVENTS, 'not_relevant'].map((c) => [c, eventLabel(c)]))).map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="label">
-        Language
-        <select className="select" value={filters.language} onChange={(e) => set('language', e.target.value)}>
-          <option value="">All languages</option>
-          {options(['en'], facets?.languages, LANGUAGE_LABELS).map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="label">
-        Posted from
-        <input className="input" type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set('from', e.target.value)} aria-invalid={Boolean(dateError)} />
-      </label>
-      <label className="label">
-        Posted to
-        <input className="input" type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => set('to', e.target.value)} aria-invalid={Boolean(dateError)} />
-      </label>
-      <label className="label">
-        Min. score
-        <select className="select" value={filters.minScore} onChange={(e) => set('minScore', e.target.value)}>
-          {SCORE_OPTIONS.map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="label">
-        Sort by
-        <select className="select" value={filters.sort} onChange={(e) => set('sort', e.target.value)}>
-          {SORT_OPTIONS.map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="filter-actions">
-        <button className="btn sm" disabled={count === 0} onClick={() => onChange({ ...EMPTY_FILTERS, sort: filters.sort })}>
-          Clear filters{count ? ` (${count})` : ''}
+      <div className="filter-head">
+        <button type="button" className="btn sm" aria-expanded={open} aria-controls={fieldsId} onClick={() => setOpen((o) => !o)}>
+          Filters{count ? ` (${count})` : ''}
+          <span aria-hidden="true" className={`chevron ${open ? 'up' : ''}`}>▾</span>
         </button>
+        {count > 0 && (
+          <button type="button" className="btn sm ghost" onClick={() => onChange({ ...EMPTY_FILTERS, sort: filters.sort })}>
+            Clear
+          </button>
+        )}
+      </div>
+      <div id={fieldsId} className={`filter-body ${open ? 'open' : ''}`}>
+        <div className="filter-fields">
+          <label className="label">
+            Source
+            <select className="select" value={filters.source} onChange={(e) => set('source', e.target.value)}>
+              <option value="">All sources</option>
+              {options(['bluesky', 'synthetic'], facets?.sources, SOURCE_LABELS).map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="label">
+            Topic
+            <select className="select" value={filters.category} onChange={(e) => set('category', e.target.value)}>
+              <option value="">All topics</option>
+              {options([...ELIGIBLE_EVENTS, 'not_relevant'], facets?.categories, Object.fromEntries([...ELIGIBLE_EVENTS, 'not_relevant'].map((c) => [c, eventLabel(c)]))).map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="label">
+            Language
+            <select className="select" value={filters.language} onChange={(e) => set('language', e.target.value)}>
+              <option value="">All languages</option>
+              {options(['en'], facets?.languages, LANGUAGE_LABELS).map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="label">
+            Posted from
+            <input className="input" type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set('from', e.target.value)} aria-invalid={Boolean(dateError)} />
+          </label>
+          <label className="label">
+            Posted to
+            <input className="input" type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => set('to', e.target.value)} aria-invalid={Boolean(dateError)} />
+          </label>
+          <label className="label">
+            Min. score
+            <select className="select" value={filters.minScore} onChange={(e) => set('minScore', e.target.value)}>
+              {SCORE_OPTIONS.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="label">
+            Sort by
+            <select className="select" value={filters.sort} onChange={(e) => set('sort', e.target.value)}>
+              {SORT_OPTIONS.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="filter-actions">
+          <button type="button" className="btn sm" disabled={count === 0} onClick={() => onChange({ ...EMPTY_FILTERS, sort: filters.sort })}>
+            Clear filters{count ? ` (${count})` : ''}
+          </button>
+        </div>
       </div>
       {dateError && <p className="small filter-error">"Posted from" must not be after "Posted to".</p>}
     </div>

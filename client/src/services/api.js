@@ -34,12 +34,13 @@ async function refreshIfNeeded() {
   if (res.ok) session.set({ ...s, ...(await res.json()) });
 }
 
-export async function request(method, path, body) {
+/** @param {{ signal?: AbortSignal }} [opts] pass a signal to make the request cancellable */
+export async function request(method, path, body, { signal } = {}) {
   await refreshIfNeeded();
   const s = session.get();
   const headers = { 'content-type': 'application/json' };
   if (s?.access_token) headers.authorization = `Bearer ${s.access_token}`;
-  const res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await fetch(`/api${path}`, { method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body) });
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
   if (res.status === 401 && path !== '/auth/login') {
@@ -68,14 +69,14 @@ export const api = {
   session: (id) => request('GET', `/discovery/runs/${id}`),
   deleteSession: (id) => request('DELETE', `/discovery/runs/${id}`),
   clearSessions: () => request('DELETE', '/discovery/runs'),
-  candidates: (q = {}) => request('GET', `/candidates?${toQuery(q)}`),
-  candidateFacets: (q = {}) => request('GET', `/candidates/facets?${toQuery(q)}`),
+  candidates: (q = {}, opts) => request('GET', `/candidates?${toQuery(q)}`, undefined, opts),
+  candidateFacets: (q = {}, opts) => request('GET', `/candidates/facets?${toQuery(q)}`, undefined, opts),
   schedules: () => request('GET', '/monitoring/schedules'),
   createSchedule: (b) => request('POST', '/monitoring/schedules', b),
   updateSchedule: (id, b) => request('PATCH', `/monitoring/schedules/${id}`, b),
   deleteSchedule: (id) => request('DELETE', `/monitoring/schedules/${id}`),
   runSchedule: (id) => request('POST', `/monitoring/schedules/${id}/run`),
-  candidate: (id) => request('GET', `/candidates/${id}`),
+  candidate: (id, opts) => request('GET', `/candidates/${id}`, undefined, opts),
   context: (id) => request('GET', `/candidates/${id}/context`),
   review: (id, decision, note) => request('POST', `/candidates/${id}/review`, { decision, ...(note ? { note } : {}) }),
   generateDraft: (id, { kind, variant } = {}) => request('POST', `/candidates/${id}/drafts`, { ...(kind ? { kind } : {}), ...(variant === undefined ? {} : { variant }) }),

@@ -160,6 +160,10 @@ post text ──► language filter ──► PRE-GATE (rules) ──EXCLUDE─�
 3. **Special-category references** (religion, sexuality, immigration status…) are never inferred. Their presence forces `HOLD`, so the system never targets on them.
 4. **Logs** go through a redacting logger: keys such as `text`, `excerpt`, `message`, `token` and `password` are replaced. The audit log stores actions only, and an erasure is logged without the subject's identifier.
 5. **Retention** is enforced with mandatory `expires_at`, an hourly purge, and the `purge_expired()` SQL function (schedule it with pg_cron in production).
+6. **Decision trace (explainability).** The gate records every check as it runs, as `assessments.decision_trace` (migration 0011): `{ version, steps[], ai_recommendation, final, overridden }`. Each step is `{ stage: rules|ai|gate, check, result: pass|flag|hold|exclude|info|skipped, data? }`. Wording lives in the UI, so stored traces stay stable when labels change.
+   - **Complete:** a test over the whole synthetic dataset asserts that the strictest step always equals the final decision, so the trace can never show a decision it does not explain. A mutation check confirms the test fails if the gate stops recording a hold.
+   - **Private:** steps hold check ids and numbers only (for example `{ value: 0.62, threshold: 0.7 }`), never post text. A test asserts that no word from any post appears in its trace. Excluded posts are never stored, so their traces are never stored either.
+   - **Shown to reviewers** as *How this decision was made*: AI recommendation → gate decision (highlighted when the gate overrode the AI), then the checks per stage. Candidates assessed before tracing existed show their recorded reasons, labelled as such.
 
 ## 6. Authentication and RLS
 
